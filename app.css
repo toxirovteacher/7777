@@ -1038,3 +1038,5 @@ a.hs{text-decoration:none}
 .geo-ok{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;margin:6px 0 0;color:#2E6B3F}
 .geo-ok .ic{width:16px;height:16px}
 .pick .lnk{display:inline-flex;align-items:center;gap:6px;margin-top:4px}
+.unk7{display:block;font-family:inherit;font-size:12px;line-height:1.3;font-weight:400;letter-spacing:0;color:var(--gold-hi);margin-top:4px;white-space:normal;text-align:right}
+.lt .unk7,.light .unk7{color:var(--gold-d)}

@@ -396,6 +396,8 @@ function totals(lines){let min=0,max=0,conf=0,n=0,unk=0;
   return {min,max,conf,n,unk,range:min!==max}}
 const fmtR=r=>{const k=r.min===r.max?money(r.min):num(r.min)+'–'+num(r.max)+NB+t('cur');if(!r.unk)return k;
   if(!r.min&&!r.max)return t(r.one?'askPrice':'priceAsked');return k+' '+t('unkN',r.unk)};
+/* HTML total: the "+ N items, price on request" tail goes on its own smaller line */
+const fmtH=r=>(!r.unk||(!r.min&&!r.max))?esc(fmtR(r)):esc(r.min===r.max?money(r.min):num(r.min)+'–'+num(r.max)+NB+t('cur'))+'<small class="unk7">'+esc(t('unkN',r.unk))+'</small>';
 
 /* ================= CART ================= */
 const keyOf=l=>[l.pid,l.vid,l.color,l.size].join('|');
@@ -644,7 +646,7 @@ function lookRow(L,cfg,s,i){const o=slotInfo(L,cfg,s,i),v=o.v,p=o.p,sizes=sizesO
  </div>`:''}</li>`}
 function lookSum(L,cfg){const lines=lookLines(L.id),tt=totals(lines),miss=L.slots.filter(s=>cfg.slots[s.k].on&&(!cfg.slots[s.k].size||(by(cfg.slots[s.k].pid).colors.length&&!cfg.slots[s.k].color)));
  return `<p class="lk-cnt">${t('lkCount',{a:lines.length,b:L.slots.length})}</p>
- <p class="lk-tot"><span>${t('total')}</span><b id="lktot">${fmtR(tt)}</b></p>${budgetBox5(L.id)}
+ <p class="lk-tot"><span>${t('total')}</span><b id="lktot">${fmtH(tt)}</b></p>${budgetBox5(L.id)}
  ${tt.range?`<p class="hint">${t('rangeNote')}</p>`:''}
  ${lines.length&&miss.length?`<p class="hint${cfg.err?' warn':''}">${t('lkMiss')}: ${miss.map(s=>esc(nm(by(cfg.slots[s.k].pid)))).join(', ')}</p>`:''}
  <button class="btn gold wide" data-a="ladd" data-l="${L.id}"${lines.length?'':' disabled'}>${ic('bag')}${t(lines.length?'lAdd':'lNone')}</button>
@@ -658,7 +660,7 @@ function vLook(id){const L=lookBy(id);if(!L)return vNotFound();const cfg=lcfg(id
   <p class="lk-hint">${t(L.combo?'lkHintC':'lkHint')}</p><button class="jump5" data-a="budget5">${tr5("Budjetni belgilash","Указать бюджет")} ↓</button>
   <ol class="lk-list" id="lklist">${L.slots.map((s,i)=>lookRow(L,cfg,s,i)).join('')}</ol>
   <div class="lk-sum" id="lksum">${lookSum(L,cfg)}</div></div></div></section>
- <div class="buybar dk" id="lkbar"><div><b id="lkbart">${fmtR(tt)}</b><small id="lkbarn">${t('lkCount',{a:lookLines(id).length,b:L.slots.length})}</small></div><button class="btn gold" ${lookLines(id).length?"":"disabled"} data-a="ladd" data-l="${id}">${t('addS')}</button></div>${footer()}`}
+ <div class="buybar dk" id="lkbar"><div><b id="lkbart">${fmtH(tt)}</b><small id="lkbarn">${t('lkCount',{a:lookLines(id).length,b:L.slots.length})}</small></div><button class="btn gold" ${lookLines(id).length?"":"disabled"} data-a="ladd" data-l="${id}">${t('addS')}</button></div>${footer()}`}
 
 /* ================= SHOPPING BAG ================= */
 function variantText(l){const p=by(l.pid),a=[];
@@ -676,7 +678,7 @@ function lineHTML(l){const p=by(l.pid),k=keyOf(l),r=priceOf(p,l.vid),ed=S.editKe
   <div class="ln-c"><div class="qty" role="group" aria-label="${t('mQty')}"><button data-a="qty" data-d="-1" aria-label="${t('less')}"${l.qty<=1?' disabled':''}>${ic('minus')}</button><span aria-live="polite">${l.qty}</span><button data-a="qty" data-d="1" aria-label="${t('more')}"${l.qty>=20?' disabled':''}>${ic('plus')}</button></div><b class="ln-s">${fmtR(lineSum(l))}</b></div>
   <div class="ln-a"><button class="lnk" data-a="edit" aria-expanded="${ed}">${t(ed?'done':'edit')}</button><button class="lnk" data-a="rm">${t('remove')}</button></div>
   ${ed?lineEditor(l):''}</div></li>`}
-function totalsHTML(tt){return `<p class="tot"><span>${t(tt.range?'totalEst':'total')}</span><b>${fmtR(tt)}</b></p>
+function totalsHTML(tt){return `<p class="tot"><span>${t(tt.range?'totalEst':'total')}</span><b>${fmtH(tt)}</b></p>
  ${tt.range?`<p class="tot sub"><span>${t('totalConf')}</span><b>${money(tt.conf)}</b></p><p class="hint">${t('rangeNote')}</p>`:''}`}
 const cartAsk=()=>t('qCart')+'\n'+S.cart.map((l,i)=>(i+1)+'. '+nm(by(l.pid))+' ('+artOf(by(l.pid))+') — '+variantText(l)+(l.qty>1?' × '+l.qty:'')).join('\n');
 function cartHTML(){const n=cartCount();
@@ -784,7 +786,7 @@ function vStylist(){const st=S.sty,step=st.step;
    return `<article class="sr"><a class="ph${L.combo?' combo':''}" href="#/look/${L.id}" tabindex="-1" aria-hidden="true">${L.img!=null?pimg(L.img,'m',''):L.slots.map(s=>pimg(lineThumb(cfg.slots[s.k]),'t','')).join('')}</a>
    <div><h3 class="S">${esc(nm(L))}</h3><p class="why">${t('styWhy')}: ${r.why.join(', ').toLowerCase()}</p>
    <ul class="sr-l">${L.slots.map(s=>{const p=by(cfg.slots[s.k].pid);return `<li><span>${esc(nm(p))}</span><b>${fmtR(priceOf(p))}</b></li>`}).join('')}</ul>
-   <p class="tot"><span>${t('total')}</span><b>${fmtR(r.tt)}</b></p>
+   <p class="tot"><span>${t('total')}</span><b>${fmtH(r.tt)}</b></p>
    ${r.over?`<p class="hint warn">${t('styOver',{n:money(r.over)})}</p>`:''}${r.tt.unk?`<p class="hint">${t('styUnk7')}</p>`:''}
    <p class="hint">${!any?t('stySzNone'):bad.length?t('stySzBad')+': '+bad.map(s=>esc(nm(by(cfg.slots[s.k].pid)))).join(', '):t('stySzOk')}</p>
    <div class="acts"><a class="btn dark" href="#/look/${L.id}">${t('lCustom')}</a>${tga(t('qLook',{n:nmL7(L)}),'btn line dk',ic('tg')+t('lAsk'))}</div></div></article>`}).join('')}</div>`:
@@ -870,7 +872,7 @@ function vHome(){const L=lookBy(HOME_LOOK),cfg=lcfg(HOME_LOOK),tt=totals(lookLin
  <section class="band dark sig" id="sig">${ptopo(9)}<div class="wrap sig-in">
   <div class="sig-tx"><header class="sh"><h2 class="two">${two(x('sigA'),x('sigB'))}</h2><p>${t('sigP')}</p></header>
    <ol class="sig-l">${L.slots.map((s,i)=>{const p=by(cfg.slots[s.k].pid),inner=`<i>${i+1}</i><span>${esc(nm(p))}</span><b>${fmtR(priceOf(p))}</b>`;return `<li style="${cfg.slots[s.k].on?"":"text-decoration:line-through;opacity:.55"}">${hsPos(L,cfg,s.k)?`<button data-a="hs" data-l="${L.id}" data-k="${s.k}">${inner}</button>`:`<a href="#/p/${p.id}" title="${esc(t('notInPhoto'))}">${inner}</a>`}</li>`}).join('')}</ol>
-   <p class="sig-t"><span>${t('lookTotal')}</span><b>${fmtR(tt)}</b></p>
+   <p class="sig-t"><span>${t('lookTotal')}</span><b>${fmtH(tt)}</b></p>
    <div class="hero-cta"><a class="btn gold" href="#/look/${L.id}">${t('lCustom')}</a><a class="btn line" href="#/looks">${t('allLooks')}</a></div></div>
   <div class="sig-ph" id="sigph">${lookPhoto(L,cfg,false)}</div></div></section>
  <div class="v3"><section class="coll" id="coll">${topo(29)}<div class="chead"><h2>${two(x('colA'),x('colB'))}</h2><p>${x('colD')}</p></div>
@@ -1062,7 +1064,7 @@ function updLook(id,photo){const L=lookBy(id),cfg=lcfg(id),r=parse();if(r.a==='l
  if(r.a!=='look'||r.b!==id)return;
  keepFocus(()=>{if(photo)$('#lkph').innerHTML=lookPhoto(L,cfg,true);
   $('#lklist').innerHTML=L.slots.map((s,i)=>lookRow(L,cfg,s,i)).join('');$('#lksum').innerHTML=lookSum(L,cfg);
-  const tt=totals(lookLines(id));$('#lkbart').textContent=fmtR(tt);$('#lkbarn').textContent=t('lkCount',{a:lookLines(id).length,b:L.slots.length});
+  const tt=totals(lookLines(id));$('#lkbart').innerHTML=fmtH(tt);$('#lkbarn').textContent=t('lkCount',{a:lookLines(id).length,b:L.slots.length});
   const b=$('#lktot');b.classList.remove('chg');void b.offsetWidth;b.classList.add('chg')})}
 function showErrs(){const d=S.draft;['name','phone','address'].forEach(k=>{const e=$('#e-'+k),i=$('#f-'+k);if(!e||!i)return;
  e.hidden=!d.err[k];e.textContent=d.err[k]?t(d.err[k]):'';i.parentNode.classList.toggle('bad',!!d.err[k]);
@@ -1260,7 +1262,7 @@ function compare5(id){
  const same=lc.filter(v=>ld.some(w=>keyOf(w)===keyOf(v)));
  function column(L,cfg,lines,i){
  const im=L.img!=null?pimg(L.img,'m',nm(L),'',true):L.slots.map(s=>pimg(lineThumb(cfg.slots[s.k]),'t','')).join('');
- return `<article><a href="#/look/${L.id}" data-a="adopt5" data-l="${L.id}"><div class="portrait5 ${L.combo?'tiles5':''}">${im}<b>0${i}</b></div><h2 class="S">${nm(L)}</h2></a><strong>${fmtR(totals(lines))}</strong>
+ return `<article><a href="#/look/${L.id}" data-a="adopt5" data-l="${L.id}"><div class="portrait5 ${L.combo?'tiles5':''}">${im}<b>0${i}</b></div><h2 class="S">${nm(L)}</h2></a><strong>${fmtH(totals(lines))}</strong>
  <a class="btn ${i===1?'line':'gold'} wide" href="#/look/${L.id}" data-a="adopt5" data-l="${L.id}">${tr5('Tanlash','Выбрать')} ↗</a></article>`}
  const keys=[...new Set([...Object.keys(c.slots),...Object.keys(d.slots)])];
  const cell=v=>v?.on?`<div>${esc(fmt5(v))}${v.conflict?'<br><em>'+warn5()+'</em>':''}</div>`:'<div>—</div>';
@@ -1305,7 +1307,7 @@ function fitting5(id,shared=false){
  <h1 class="S">${shared?tr5('Ulashilgan tanlov','Подборка'):tr5('Kiyib ko‘rish','Примерка')}</h1><p>${nm(L)} · ${tr5('Band qilinmagan','Без бронирования')}</p>
  ${rec?.bad?'<p role="alert">'+tr5('Ayrim tanlovlar eskirgan. O‘lchamlarni tekshiring.','Часть данных устарела. Проверьте размеры.')+'</p>':''}
  <ol>${lines.map(v=>`<li>${pimg(lineThumb(v),'t','')}<div><b>${esc(nm(by(v.pid)))}</b><small>${colName(v.color)||tr5('Rang tanlanmagan','Цвет не выбран')} · ×${v.qty}</small><span>${fmtR(lineSum(v))}</span></div><strong>${v.size||'<small>'+tr5('Joyida','На месте')+'</small>'}</strong></li>`).join('')}</ol>
- <div class="sum5"><span>${t('total')}</span><b>${fmtR(totals(lines))}</b></div>
+ <div class="sum5"><span>${t('total')}</span><b>${fmtH(totals(lines))}</b></div>
  ${shared?`<button class="btn gold wide" data-a="use5">${tr5('Tanlovni tahrirlash','Изменить подборку')}</button>`:''}
  <div class="send5"><button class="btn line dk" data-a="copy5">${tr5('Nusxalash','Скопировать')}</button>${tga(msg,'btn gold',ic('tg')+t('sendB7'))}</div>
  <details><summary>${tr5('Xabar matni','Текст сообщения')}</summary><textarea aria-label="Telegram" readonly rows="8">${esc(msg)}</textarea></details>
